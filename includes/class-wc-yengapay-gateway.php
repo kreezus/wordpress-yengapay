@@ -112,7 +112,7 @@ class WC_YengaPay_Gateway extends WC_Payment_Gateway {
 	 * @return bool
 	 */
     public function is_available() {
-        return true;
+        return parent::is_available();
     }
 
 	    /**
@@ -193,7 +193,6 @@ class WC_YengaPay_Gateway extends WC_Payment_Gateway {
             'body' => json_encode($payment_data),
             'method' => 'POST',
             'timeout' => 60,
-            'sslverify' => false,
             'blocking' => true,
             'httpversion' => '1.1',
             'redirection' => 5
@@ -305,7 +304,11 @@ class WC_YengaPay_Gateway extends WC_Payment_Gateway {
                 case 'DONE':
                     if ($order->get_status() === 'pending' || $order->get_status() === 'on-hold') {
                         $order->payment_complete();
-                        $transaction_id = isset($data['id']) ? $data['id'] : 'N/A';
+                        $transaction_id = isset($data['transId']) ? $data['transId'] : (isset($data['id']) ? $data['id'] : '');
+                        $transaction_id = is_scalar($transaction_id) ? sanitize_text_field((string) $transaction_id) : '';
+                        if ($transaction_id === '') {
+                            $transaction_id = 'N/A';
+                        }
                         $order->add_order_note(
                             sprintf(
                                 __('Paiement YengaPay confirmé. ID Transaction: %s', 'yengapay'),
